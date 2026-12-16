@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VTMC v3 — Video to MakeCode Arcade</title>
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div class="app-shell">
+<div class="h-split">
+
+  <!-- ══ LEFT PANE ══ -->
+  <div class="pane-left" id="paneLeft" style="padding:0; display:flex; flex-direction:column;">
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="video">▶ Video</button>
+      <button class="tab-btn" data-tab="audio">♫ Audio</button>
+      <button class="tab-btn" data-tab="image">🖼 Image</button>
+      <button class="tab-btn" data-tab="credits">✦ Credits</button>
+    </div>
+
+    <!-- ══ VIDEO TAB ══ -->
+    <div class="tab-panel active" id="tab-video">
+      <div class="sh">Video Input</div>
+      <div class="upload-zone" id="vDrop">
+        <span class="upload-icon">🎬</span>
+        <p class="upload-text">Drop Video File Here</p>
+        <p class="upload-hint">MP4 · WebM · MOV · MKV (what your browser can play)</p>
+      </div>
+      <input type="file" id="vFile" accept="video/*" style="display:none">
+      <div class="preview-container">
+        <video id="vPreview" controls muted></video>
+        <div class="preview-placeholder" id="vPh">// no video loaded</div>
+      </div>
+      <div class="note" id="vInfo"></div>
+
+      <div class="sh">Clip &amp; Timing</div>
+      <div class="row2"><label class="sm">Start (s)</label><input type="number" id="vStart" value="0" min="0" step="0.1">
+        <label class="sm">End (s)</label><input type="number" id="vEnd" placeholder="end" min="0" step="0.1"></div>
+      <div class="row2"><label class="sm">Frame rate</label>
+        <select id="vFps"><option value="">Source (max 30)</option><option>60</option><option>50</option><option>30</option><option>25</option><option>24</option><option>20</option><option>15</option><option>12</option><option>10</option></select></div>
+      <div class="note">MakeCode Arcade draws at most ~50 screens a second; above 30 fps files get much bigger.</div>
+      <div class="loop-row" style="margin-top:4px;"><input type="checkbox" id="vLoop" checked><label for="vLoop">Loop the video</label></div>
+
+      <div class="sh">Picture Size</div>
+      <div class="rg">
+        <label class="rr"><input type="radio" name="vSize" value="fit" checked><label>Fit — letterbox, keeps the shape</label></label>
+        <label class="rr"><input type="radio" name="vSize" value="fill"><label>Fill — crop to 4:3</label></label>
+        <label class="rr"><input type="radio" name="vSize" value="stretch"><label>Stretch — 160×120</label></label>
+        <label class="rr"><input type="radio" name="vSize" value="custom"><label>Custom dimensions</label></label>
+      </div>
+      <div class="row2" id="vScaleRow"><label class="sm">Scale</label><select id="vScale"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></div>
+      <div class="row2 hidden" id="vCustomRow"><label class="sm">W × H</label><input type="number" id="vCW" value="160" min="2" max="640"> × <input type="number" id="vCH" value="120" min="2" max="480"><span class="note">above 160×120 the game's screen is resized (userconfig); up to 640×480, but over 320×240 may not play smoothly</span></div>
+      <div class="dim-display" id="vDims">→ —</div>
+
+      <div class="sh">Colour</div>
+      <div class="rg">
+        <label class="rr"><input type="radio" name="vPal" value="scene" checked><label>Adaptive per scene (best colour)</label></label>
+        <label class="rr"><input type="radio" name="vPal" value="global"><label>Adaptive, one palette for the whole video</label></label>
+        <label class="rr"><input type="radio" name="vPal" value="fixed"><label>MakeCode default palette</label></label>
+      </div>
+      <div class="row2"><label class="sm">Colours</label><select id="vColours"><option>16</option><option>12</option><option>8</option><option>6</option><option>4</option><option>2</option></select>
+        <label class="sm">Dithering</label><input type="range" id="vDither" min="0" max="100" value="0" style="width:90px"></div>
+      <div class="loop-row"><input type="checkbox" id="vMotion" checked><label for="vMotion">Motion compensation (smaller files)</label></div>
+      <div class="note">No extensions needed: colours are set with MakeCode's built-in image.setPalette.</div>
+
+      <div class="sh">Audio</div>
+      <div class="rg" id="vAudioOpts"></div>
+
+      <div class="est-line" id="vEst"></div>
+      <div class="btn-row">
+        <button class="btn btn-orange btn-sm" id="vEstBtn" disabled>⊞ Estimate size</button>
+        <button class="btn btn-primary" id="vGo" disabled style="flex:1;">▶ Convert Video</button>
+      </div>
+    </div>
+
+    <!-- ══ AUDIO TAB ══ -->
+    <div class="tab-panel" id="tab-audio">
+      <div class="sh">Audio Input</div>
+      <div class="upload-zone" id="aDrop">
+        <span class="upload-icon">♫</span>
+        <p class="upload-text">Drop Audio File Here</p>
+        <p class="upload-hint">MP3 · WAV · OGG · M4A · FLAC (or a video's soundtrack)</p>
+      </div>
+      <input type="file" id="aFile" accept="audio/*,video/*" style="display:none">
+      <audio id="aPreview" class="audio-player" controls></audio>
+      <div class="note" id="aInfo"></div>
+
+      <div class="sh">Clip</div>
+      <div class="row2"><label class="sm">Start (s)</label><input type="number" id="aStart" value="0" min="0" step="0.1">
+        <label class="sm">End (s)</label><input type="number" id="aEnd" placeholder="end" min="0" step="0.1"></div>
+
+      <div class="sh">Quality</div>
+      <div class="rg" id="aAudioOpts"></div>
+
+      <div class="sh">Code</div>
+      <div class="row2"><label class="sm">Name</label><input type="text" id="aName" value="music" style="width:120px"></div>
+      <div class="note" id="aUsage">Use it in your game with music.play(), music.play(true) to loop, music.stop().</div>
+      <div class="loop-row"><input type="checkbox" id="aAuto" checked><label for="aAuto">Start playing automatically</label></div>
+      <div class="loop-row"><input type="checkbox" id="aLoop" checked><label for="aLoop">Loop (when started automatically)</label></div>
+      <div class="est-line" id="aEst"></div>
+      <div class="btn-row"><button class="btn btn-primary" id="aGo" disabled style="flex:1;">▶ Convert Audio</button></div>
+    </div>
+
+    <!-- ══ IMAGE TAB ══ -->
+    <div class="tab-panel" id="tab-image">
+      <div class="sh">Image Input</div>
+      <div class="upload-zone" id="iDrop">
+        <span class="upload-icon">🖼</span>
+        <p class="upload-text">Drop Image File Here</p>
+        <p class="upload-hint">PNG · JPG · BMP · GIF · WebP</p>
+      </div>
+      <input type="file" id="iFile" accept="image/*" style="display:none">
+      <div class="note" id="iInfo"></div>
+      <div class="sh">Resize</div>
+      <div class="rg">
+        <label class="rr"><input type="radio" name="iSize" value="none" checked><label>None — keep the size</label></label>
+        <label class="rr"><input type="radio" name="iSize" value="fit"><label>Fit 160×120 (keeps the shape)</label></label>
+        <label class="rr"><input type="radio" name="iSize" value="stretch"><label>Stretch — 160×120</label></label>
+        <label class="rr"><input type="radio" name="iSize" value="custom"><label>Custom dimensions</label></label>
+      </div>
+      <div class="row2"><label class="sm">W × H</label><input type="number" id="iCW" value="32" min="1"> × <input type="number" id="iCH" value="32" min="1"></div>
+      <div class="sh">Palette</div>
+      <div class="rg">
+        <label class="rr"><input type="radio" name="iPal" value="adaptive" checked><label>Adaptive — best N colours (sets the game palette)</label></label>
+        <label class="rr"><input type="radio" name="iPal" value="fixed"><label>MakeCode default palette</label></label>
+      </div>
+      <div class="row2"><label class="sm">Colours</label><input type="number" id="iColours" value="15" min="1" max="15"><span class="note">index 0 stays transparent</span></div>
+      <div class="btn-row"><button class="btn btn-primary" id="iGo" disabled style="flex:1;">▶ Convert Image</button></div>
+    </div>
+
+    <!-- ══ CREDITS TAB ══ -->
+    <div class="tab-panel" id="tab-credits">
+      <div class="sh">About</div>
+      <div class="info-box active" style="line-height:1.9; font-size:10px;">
+        VTMC v3 — converts videos, audio and images into MakeCode Arcade code. Everything runs in your browser; nothing is uploaded.
+      </div>
+      <div class="sh">Credits</div>
+      <div class="extra" style="margin-bottom:10px;">
+        <div class="note" style="text-transform:uppercase;">Original image conversion logic</div>
+        <div style="font-size:11px;color:var(--purple-bright);font-weight:bold;">kristianpedersen</div>
+        <a href="https://kristianpedersen.github.io/Convert-Image-to-MakeCode-Arcade-Sprite/" target="_blank" style="font-size:9px;color:var(--green);">kristianpedersen.github.io/Convert-Image-to-MakeCode-Arcade-Sprite/</a>
+      </div>
+      <div class="extra" style="margin-bottom:10px;">
+        <div class="note" style="text-transform:uppercase;">Original web video converter</div>
+        <div style="font-size:11px;color:var(--purple-bright);font-weight:bold;">Woody <span style="color:var(--text-muted);font-weight:normal;">(monk070)</span></div>
+        <a href="https://monk070.github.io/makecode-video-audio-converter/" target="_blank" style="font-size:9px;color:var(--green);">monk070.github.io/makecode-video-audio-converter/</a>
+      </div>
+      <div class="extra" style="margin-bottom:10px;">
+        <div class="note" style="text-transform:uppercase;">Libraries &amp; ideas</div>
+        <div style="font-size:10px;">LZMA-JS by Nathan Rugg (MIT) for .png/.uf2 projects · audio codec adapted from QOA ("Quite OK Audio") by Dominic Szablewski · Oklab colour space by Björn Ottosson.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hdiv" id="hDiv"></div>
+
+  <!-- ══ RIGHT PANE ══ -->
+  <div class="pane-right">
+    <div class="v-split-right">
+      <div class="viewer-block" id="viewerBlock">
+        <div class="nav-bar"><span class="imp-lbl">Preview — what MakeCode will show and play</span><div class="sp"></div><span class="fc" id="frameCounter">// nothing yet</span></div>
+        <div class="viewer-main" id="viewerMain">
+          <div class="viewer-ph" id="viewerPh">// convert something to preview it here</div>
+          <canvas id="viewerCanvas" width="160" height="120" style="display:none;"></canvas>
+        </div>
+        <div class="nav-bar">
+          <button class="btn btn-play btn-sm" id="playBtn" disabled>▶ Play</button>
+          <button class="btn btn-secondary btn-sm" id="restartBtn" disabled>⏮ Restart</button>
+          <div class="loop-row"><input type="checkbox" id="pvLoop" checked><label for="pvLoop">Loop</label></div>
+          <div class="vol-row"><label for="volSlider" style="font-size:9px;">🔊</label><input type="range" id="volSlider" min="0" max="1" step="0.01" value="0.8"></div>
+          <span class="play-ms" id="pvInfo"></span>
+        </div>
+      </div>
+      <div class="vdiv" id="vDiv"></div>
+      <div class="output-block">
+        <div class="output-section">
+          <div class="sh" style="margin-top:0;">Output</div>
+          <div class="out-header"><label style="color:var(--yellow);" id="outName">output.ts</label><span class="out-stats" id="outStats"></span></div>
+          <div class="output-code" id="outCode">// Output will appear here after conversion</div>
+          <div class="btn-row out-btns" style="flex-shrink:0;">
+            <button class="btn btn-copy" id="copyBtn" disabled>📋 Copy code</button>
+            <button class="btn btn-secondary" id="dlTs" disabled>💾 .ts (paste into MakeCode)</button>
+            <button class="btn btn-secondary" id="dlPng" disabled>🖼 .png project</button>
+            <button class="btn btn-secondary" id="dlUf2" disabled>📦 .uf2 project</button>
+          </div>
+          <div class="note" id="outHelp">.png / .uf2 are complete projects: drag them onto arcade.makecode.com (or Import → Import File). They also open in the MakeCode Arcade Emulator.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-outer">
+  <div class="bdiv" id="bDiv"></div>
+  <div class="bottom-strip" id="bottomStrip">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="bot-row">
+      <span class="ph-lbl" id="phaseLabel">Ready</span>
+      <span class="pg-txt" id="progressText"></span>
+      <button class="btn btn-secondary btn-sm" id="cancelBtn" disabled style="margin-left:auto;">✖ Cancel</button>
+    </div>
+    <div class="log-box" id="logBox"><span class="log-dim">// waiting…</span></div>
+  </div>
+</div>
+</div>
+<script src="lib/lzma-c-min.js"></script>
+<script src="vtmc-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
